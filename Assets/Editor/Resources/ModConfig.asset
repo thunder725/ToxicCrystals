@@ -14,7 +14,7 @@ MonoBehaviour:
   id: ToxicCrystals
   title: Toxic Crystals
   author: thunder725
-  description: 'Toxic Crystals - 1.0
+  description: 'Toxic Crystals - 1.1
 
 
     Remove toxin-filled crystals in an ever-changing sludge of alchemy and poison.
@@ -33,7 +33,12 @@ MonoBehaviour:
 
     =-= 1.0
 
-    - Initial Release'
+    - Initial Release
+
+
+    =-= 1.1
+
+    - Fixed unhandled exception when a module with less than 3 characters got solved.'
   version: 1.0
   outputFolder: build
   previewImage: {fileID: 2800000, guid: f335ca7a0c2f83b4b894a3d226f8f17b, type: 3}

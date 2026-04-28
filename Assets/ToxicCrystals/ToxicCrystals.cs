@@ -333,10 +333,15 @@ public class ToxicCrystals : MonoBehaviour {
         string _workingModuleName = moduleName.Replace(" ", "").ToUpperInvariant();
 
         // Remove leading "THE" if it exists
-        if (_workingModuleName.Substring(0, 3) == "THE")
+        // But only do that if the string has 3 characters at least... .Substring() can return an error otherwise
+        if(_workingModuleName.Length >= 3)
         {
-            _workingModuleName = _workingModuleName.Substring(3);
+            if (_workingModuleName.Substring(0, 3) == "THE")
+            {
+                _workingModuleName = _workingModuleName.Substring(3);
+            }
         }
+        
 
         // Module name with just "THE"? Handle that too!
         if (_workingModuleName.Length == 0)

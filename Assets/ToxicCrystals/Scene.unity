@@ -223,7 +223,7 @@ Prefab:
       objectReference: {fileID: 0}
     - target: {fileID: 11434540, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
       propertyPath: ModuleType
-      value: okayyyy
+      value: 42
       objectReference: {fileID: 0}
     - target: {fileID: 11434540, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
       propertyPath: RequiresTimerVisibility
@@ -231,7 +231,7 @@ Prefab:
       objectReference: {fileID: 0}
     - target: {fileID: 11434540, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
       propertyPath: ModuleDisplayName
-      value: Okay
+      value: 42
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
@@ -289,7 +289,7 @@ Prefab:
       objectReference: {fileID: 0}
     - target: {fileID: 11434540, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
       propertyPath: ModuleDisplayName
-      value: yes
+      value: 
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 857b932e96426ad48a7fadaae993e27e, type: 2}
