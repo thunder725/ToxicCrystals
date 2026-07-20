@@ -199,6 +199,7 @@ GameObject:
   - component: {fileID: 114208841272621400}
   - component: {fileID: 114696624720405076}
   - component: {fileID: 114922253044043202}
+  - component: {fileID: 114182183165539308}
   m_Layer: 0
   m_Name: ToxicCrystalsPrefab
   m_TagString: Untagged
@@ -1226,6 +1227,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShaderNames:
   - KT/Mobile/DiffuseTint
+--- !u!114 &114182183165539308
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1589639358081898}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adf69c2de51bd3c43bbd9bc22578ee08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _seed: 725
 --- !u!114 &114186846547656306
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1609,6 +1622,7 @@ MonoBehaviour:
   thisModule: {fileID: 114208841272621400}
   bombInfo: {fileID: 114497678476821442}
   audioSubmodule: {fileID: 114766087948012328}
+  ruleSeed: {fileID: 114182183165539308}
   pressableCrystals:
   - {fileID: 114957370779624966}
   - {fileID: 114318554919514666}

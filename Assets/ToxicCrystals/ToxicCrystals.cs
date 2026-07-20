@@ -8,6 +8,13 @@ using UnityEngine;
 
 public class ToxicCrystals : MonoBehaviour {
 
+    /*
+    * Ruleseed Support:
+    * 
+    * Table on Page 1 is randomized (10 of each number 1-7)
+    */
+
+
     // Visual & Audio Data
     [Header("Visual Data")]
     Material backgroundCasingMaterial;
@@ -33,6 +40,7 @@ public class ToxicCrystals : MonoBehaviour {
     [SerializeField] KMBombModule thisModule;
     [SerializeField] KMBombInfo bombInfo;
     [SerializeField] KMAudio audioSubmodule;
+    [SerializeField] KMRuleSeedable ruleSeed;
 
 
     // Puzzle Data
@@ -40,7 +48,7 @@ public class ToxicCrystals : MonoBehaviour {
     [SerializeField] KMSelectable[] pressableCrystals;
     int[] concentratedCrystalsPositions;
     string currentCasingLetter;
-    readonly int[] CrystalsKeysTable = new int[70]
+    int[] CrystalsKeysTable = new int[70]
     { 6, 5, 7, 4, 2, 2, 4,
       5, 7, 1, 5, 1, 2, 3,
       2, 7, 5, 5, 3, 1, 3,
@@ -152,6 +160,27 @@ public class ToxicCrystals : MonoBehaviour {
     //    Puzzle Functions
     // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
+    void FisherYatesShuffle<Type>(ref Type[] array, MonoRandom random )
+    {
+        int _length = array.Length;
+        int _index;
+        Type _value;
+        while (_length > 1)
+        {
+            // Get an Index from ruleseed, within [0, _i[
+            _index = random.Next(0, _length);
+            _length--;
+
+            // Get the value from that Index
+            _value = array[_index];
+            // Replace value at that index by the last value (we're stepping through)
+            array[_index] = array[_length];
+            // Replace the last value by that Index
+            array[_length] = _value;
+        }
+    }
+
+
     void InitializePuzzle()
     {
         // Initialize Casing Letter
@@ -159,6 +188,7 @@ public class ToxicCrystals : MonoBehaviour {
         currentCasingLetter = "T";
         UpdateCasingLetterVisual();
 
+        ApplyRuleseed();
 
         GenerateKeys();
         Debug.LogFormat("[Toxic Crystals #{0}] Generated keys are: {1}, {2} and {3}.", moduleId, generatedKeys[0], generatedKeys[1], generatedKeys[2]);
@@ -170,6 +200,23 @@ public class ToxicCrystals : MonoBehaviour {
         GenerateNewSolution();
     }
 
+
+    void ApplyRuleseed()
+    {
+        // Get the RNG from the Ruleseed
+        MonoRandom _ruleSeedRandom = ruleSeed.GetRNG();
+
+        // Ruleseed 1 doesn't do anything
+        if (_ruleSeedRandom.Seed == 1)
+        { return; }
+
+        // Debug
+        Debug.LogFormat("[Toxic Crystals #{0}] Ruleseed {1} detected. Shuffling Keys table.", moduleId, _ruleSeedRandom.Seed);
+
+        // Shuffle the Keys table
+        FisherYatesShuffle<int>(ref CrystalsKeysTable, _ruleSeedRandom);
+        Debug.LogFormat("[Toxic Crystals #{0}] Keys table shuffled to become {1} when read entirely", moduleId, CrystalsKeysTable.Join(""));
+    }
 
 
     void GenerateKeys()

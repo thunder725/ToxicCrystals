@@ -472,10 +472,10 @@ Prefab:
       propertyPath: m_RootOrder
       value: 2
       objectReference: {fileID: 0}
-    - target: {fileID: 102727726431976248, guid: 4cb3062fcf492b94397ddbf4c96b4c1a,
+    - target: {fileID: 114182183165539308, guid: 4cb3062fcf492b94397ddbf4c96b4c1a,
         type: 2}
-      propertyPath: m_Text
-      value: T
+      propertyPath: _seed
+      value: 1958
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_ParentPrefab: {fileID: 100100000, guid: 4cb3062fcf492b94397ddbf4c96b4c1a, type: 2}
