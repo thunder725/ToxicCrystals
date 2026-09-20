@@ -12,6 +12,10 @@ public class ToxicCrystals : MonoBehaviour {
     * Ruleseed Support:
     * 
     * Table on Page 1 is randomized (10 of each number 1-7)
+    * Conditions to use each Keys in Page 1 are randomized
+    * Keys used in Page 1 are randomized
+    * Intersection Selection per letter in Page 2 is randomized
+    * Shift Amount for each three intersections are Randomized
     */
 
 
@@ -80,6 +84,24 @@ public class ToxicCrystals : MonoBehaviour {
     int[] crystalsToPress;
     int currentCrystalToPressIndex;
 
+    int[] selectedKeyRules;
+    string[] KeyRulesStrings = new string[10]
+    {
+        "All digits in the Serial Number are prime",
+        "All the Serial Number digits, multiplied together, is greater than 38",
+        "There are more Unlit indicators than Lits",
+        "At least one Parallel Port is present",
+        "A Toxic Plate module is present",
+        "There are 3 or more Batteries",
+        "There are 4 or more Ports",
+        "There is an empty Port Plate",
+        "The Serial Number contains a vowel",
+        "The bomb was started on a Saturday or Sunday"
+    };
+    int[][] selectedKeyValues;
+    int[] selectedDownwardShiftAmounts;
+
+
 
     // Logging Data
     static int moduleIdCounter = 1;
@@ -113,6 +135,7 @@ public class ToxicCrystals : MonoBehaviour {
     {
         Debug.LogFormat("[Toxic Crystals #{0}] Initializing Module.", moduleId);
 
+        // Initializing visual data
         startingCrystalPositions = new Vector3[7];
         startingCrystalRotations = new Vector3[7];
         crystalsMovementTimer = UnityEngine.Random.Range(0f, 25f);
@@ -137,9 +160,9 @@ public class ToxicCrystals : MonoBehaviour {
 
         InitializePuzzle();
 
+        // Start the Change With Each Solve behaviour
         allRegisteredSolvedModules = new List<string>();
         checkForSolvedCoroutine = StartCoroutine(CheckForNewlySolvedModules());
-
     }
 	
 
@@ -159,26 +182,6 @@ public class ToxicCrystals : MonoBehaviour {
     // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     //    Puzzle Functions
     // =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-
-    void FisherYatesShuffle<Type>(ref Type[] array, MonoRandom random )
-    {
-        int _length = array.Length;
-        int _index;
-        Type _value;
-        while (_length > 1)
-        {
-            // Get an Index from ruleseed, within [0, _i[
-            _index = random.Next(0, _length);
-            _length--;
-
-            // Get the value from that Index
-            _value = array[_index];
-            // Replace value at that index by the last value (we're stepping through)
-            array[_index] = array[_length];
-            // Replace the last value by that Index
-            array[_length] = _value;
-        }
-    }
 
 
     void InitializePuzzle()
@@ -204,105 +207,262 @@ public class ToxicCrystals : MonoBehaviour {
     void ApplyRuleseed()
     {
         // Get the RNG from the Ruleseed
-        MonoRandom _ruleSeedRandom = ruleSeed.GetRNG();
+        MonoRandom Rng = ruleSeed.GetRNG();
+
+        Debug.LogFormat("[Toxic Crystals #{0}] Using ruleseed {1}:", moduleId, Rng.Seed);
 
         // Ruleseed 1 doesn't do anything
-        if (_ruleSeedRandom.Seed == 1)
-        { return; }
+        if (Rng.Seed == 1)
+        {
+            // Keys table is already set up with its correct data
+            // Same for the letter-to-intersections dictionary
+
+            // Rules and Keys need to be setup
+            selectedKeyRules = new int[4] { 0, 1, 2, 3};
+            selectedKeyValues = new int[5][] { new int[3] { 0, 8, 9}, new int[3] { 5, 2, 0 }, new int[3] { 2, 1, 6 }, new int[3] { 3, 4, 7 }, new int[3] { 0, 3, 8 }};
+
+            // Same for the shift amount for all 3 intersections
+            selectedDownwardShiftAmounts = new int[3] { 2, 0, 5 };
+            return;
+        }
 
         // Debug
-        Debug.LogFormat("[Toxic Crystals #{0}] Ruleseed {1} detected. Shuffling Keys table.", moduleId, _ruleSeedRandom.Seed);
+
 
         // Shuffle the Keys table
-        FisherYatesShuffle<int>(ref CrystalsKeysTable, _ruleSeedRandom);
-        Debug.LogFormat("[Toxic Crystals #{0}] Keys table shuffled to become {1} when read entirely", moduleId, CrystalsKeysTable.Join(""));
+        Rng.ShuffleFisherYates(CrystalsKeysTable);
+        Debug.LogFormat("<Toxic Crystals #{0}> Keys table shuffled to become {1} when read entirely", moduleId, CrystalsKeysTable.Join(""));
+
+
+        // Then select the rules
+        selectedKeyRules = new int[10] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Rng.ShuffleFisherYates(selectedKeyRules);
+        Debug.LogFormat("<Toxic Crystals #{0}> Used Key conditions, in order, will be ''{1}'', ''{2}'', ''{3}'', ''{4}'',", moduleId,
+            KeyRulesStrings[selectedKeyRules[0]], KeyRulesStrings[selectedKeyRules[1]], KeyRulesStrings[selectedKeyRules[2]], KeyRulesStrings[selectedKeyRules[3]]);
+
+        // Then generate the five keys
+        selectedKeyValues = new int[5][];
+        for (int i = 0; i < 5; i ++)
+        {
+            int key1 = Rng.Next(0, 10);
+            int key2 = Rng.Next(0, 10);
+            int key3 = Rng.Next(0, 10);
+            selectedKeyValues[i] = new int[3];
+
+            while (key2 == key1)
+            { key2 = (key2 + 1) % 10; }
+
+            while (key3 == key2 || key3 == key1)
+            { key3 = (key3 + 1) % 10; }
+
+            selectedKeyValues[i][0] = key1;
+            selectedKeyValues[i][1] = key2;
+            selectedKeyValues[i][2] = key3;
+        }
+        Debug.LogFormat("<Toxic Crystals #{0}> Used Keys in order, will be {1}", moduleId, selectedKeyValues.Select(x => x.Join("")).Join(", "));
+
+
+        // Then generates the letter-to-intersection dictionary
+        string[] letters = new string[27] { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "?" };
+        // Generate a List with all possible intersections as there are 9*8*7 (504) total and I don't feel like writing them out
+        List<int[]> possibleIntersections = new List<int[]>();
+        for (var x = 0; x < 9; x++)
+        {
+            for (var y = 0; y < 9; y++)
+            {
+                for (var z = 0; z < 9; z++)
+                {
+                    if (x != y && x != z && y != z)
+                    {
+                        possibleIntersections.Add(new int[] { x, y, z });
+                    }
+                }
+            }
+        }
+        // Shuffle it
+        Rng.ShuffleFisherYates(possibleIntersections);
+        // Apply it
+        for (int i = 0; i < 27; i ++)
+        {
+            CasingLetterTable[letters[i]] = possibleIntersections[i];
+        }
+        string[] intersectionStrings = new string[9] { "TL", "TC", "TR", "ML", "MC", "MR", "BL", "BC", "BR" };
+        Debug.LogFormat("<Toxic Crystals #{0}> Letter-Intersection will be {1}", moduleId, CasingLetterTable.Select(x => string.Format("{0} - {1} {2} {3}", 
+            x.Key, intersectionStrings[x.Value[0]], intersectionStrings[x.Value[1]], intersectionStrings[x.Value[2]])).Join(" // "));
+
+
+        // Select the Shift Amount
+        selectedDownwardShiftAmounts = new int[10] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Rng.ShuffleFisherYates(selectedDownwardShiftAmounts);
+        Debug.LogFormat("<Toxic Crystals #{0}> Shift Amount will be {1} {2} {3}", moduleId, selectedDownwardShiftAmounts[0],
+            selectedDownwardShiftAmounts[1], selectedDownwardShiftAmounts[2]);
     }
 
 
     void GenerateKeys()
     {
         Debug.LogFormat("[Toxic Crystals #{0}] Generating Keys...", moduleId);
-
-        // If all digits in the Serial Number are Prime, use 089
-        // Credit for this line using string.Join to https://discussions.unity.com/t/array-of-ints-to-string/645204/3
-        string _serialNumberNumbersString = string.Join("", bombInfo.GetSerialNumberNumbers().ToArray().Select(i => i.ToString()).ToArray()); 
-        Debug.LogFormat("[Toxic Crystals #{0}] All digits in Serial Number are: {1}", moduleId, _serialNumberNumbersString);
-
-        // " ^[2357]+$ " should return true only if ALL characters are included in 2357
-        if (Regex.IsMatch(_serialNumberNumbersString, "^[2357]+$"))
+       
+        // Check all 5 possibilities
+        for (int i = 0; i < 5; i ++)
         {
-            Debug.LogFormat("[Toxic Crystals #{0}] All digits are prime.", moduleId);
-            generatedKeys = new int[3] { 0, 8, 9 };
-            return;
+            // If we arrive at i = 4, that means all Rules have been exhausted
+            if (i == 4)
+            {
+                generatedKeys = selectedKeyValues[i];
+                Debug.LogFormat("[Toxic Crystals #{0}] All other rules have been false. Using Keys {1}.", moduleId, generatedKeys.Join(""));
+                return;
+            }
+            // Check the associated rule
+            else if (CheckKeyRules(selectedKeyRules[i]))
+            {
+                // If correct, use that code and return
+                generatedKeys = selectedKeyValues[i];
+                Debug.LogFormat("[Toxic Crystals #{0}] Using Keys {1}.", moduleId, generatedKeys.Join(""));
+                return;
+            }
+
+            // Else keep looping
+            continue;
         }
-        Debug.LogFormat("[Toxic Crystals #{0}] Not all digits are prime.", moduleId);
-
-
-
-
-        // Otherwise, if the all Serial Number digits multiplied together is greater than 38, use “520”.
-        int[] _serialNumberNumbers = bombInfo.GetSerialNumberNumbers().ToArray<int>();
-        switch (_serialNumberNumbers.Length)
-        {
-            case 0:
-                Debug.LogFormat("[Toxic Crystals #{0}] No Serial Number digits found. Total is lesser than 38.", moduleId);
-                break;
-
-            // No way a single digit is above 38, just break
-            case 1:
-                Debug.LogFormat("[Toxic Crystals #{0}] Only one Serial Number digit found. Total is lesser than 38", moduleId);
-                break;
-
-            default:
-                int _result = _serialNumberNumbers[0];
-                for (int i = 1; i < _serialNumberNumbers.Length; i++)
-                {
-                    _result *= _serialNumberNumbers[i];
-                }
-
-                if (_result > 38)
-                {
-                    Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is more than 38.", moduleId, _result);
-                    generatedKeys = new int[3] { 5, 2, 0 };
-                    return;
-                }
-                Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is lesser or equal than 38.", moduleId, _result);
-                break;
-        }
-
-
-        // Otherwise, if there are more Unlit indicators than Lits, use “216”.
-        int _unlitIndicators = bombInfo.GetOffIndicators().Count();
-        int _litIndicators = bombInfo.GetOnIndicators().Count();
-
-        if (_unlitIndicators > _litIndicators)
-        {
-            Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is greater than {2}", moduleId, _unlitIndicators, _litIndicators);
-            generatedKeys = new int[3] { 2, 1, 6 };
-            return;
-        }
-        Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is not greater than {2}", moduleId, _unlitIndicators, _litIndicators);
-
-
-
-        // Otherwise, if at least one Parallel port is present, use “347”.
-        bool _hasParallelPort = bombInfo.GetPorts().ToArray<string>().Contains("Parallel");
-        if (_hasParallelPort)
-        {
-            Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port detected.", moduleId);
-            generatedKeys = new int[3] { 3, 4, 7 };
-            return;
-        }
-        Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port not detected.", moduleId);
-
-
-
-        // Otherwise, use “038”.
-        Debug.LogFormat("[Toxic Crystals #{0}] All other rules were false.", moduleId);
-        generatedKeys = new int[3] { 0, 3, 8 };
     }
 
+    bool CheckKeyRules(int keyRuleIndex)
+    {
+        switch (keyRuleIndex)
+        {
+            // All SN Digits are Prime
+            case 0: {
+                    string SnNumbers = bombInfo.GetSerialNumberNumbers().Join("");
+                    Debug.LogFormat("[Toxic Crystals #{0}] Serial Number Digits are {1}.", moduleId, SnNumbers);
 
+                    bool allPrime = Regex.IsMatch(SnNumbers, "^[2357]+$");
+                    if (allPrime)
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] All numbers are prime.", moduleId);
+                        return true;
+                    }
+                    else
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] Not all numbers are prime.", moduleId);
+                        return false;
+                    } }
+
+            // All SN Digits multiplied together is greater than 38
+            case 1: {
+                    int[] _serialNumberNumbers = bombInfo.GetSerialNumberNumbers().ToArray<int>();
+                    switch (_serialNumberNumbers.Length)
+                    {
+                        case 0:
+                            Debug.LogFormat("[Toxic Crystals #{0}] No Serial Number digits found. Total is lesser than 38.", moduleId);
+                            return false;
+
+                        // No way a single digit is above 38, just break
+                        case 1:
+                            Debug.LogFormat("[Toxic Crystals #{0}] Only one Serial Number digit found. Total is lesser than 38", moduleId);
+                            return false;
+
+                        default:
+                            int _result = _serialNumberNumbers[0];
+                            for (int i = 1; i < _serialNumberNumbers.Length; i++)
+                            {
+                                _result *= _serialNumberNumbers[i];
+                            }
+
+                            if (_result > 38)
+                            {
+                                Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is more than 38.", moduleId, _result);
+                                return true;
+                            }
+                            Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is lesser or equal than 38.", moduleId, _result);
+                            return false;
+                    } }
+
+            // More Unlit than Lits
+            case 2: {
+                    int _unlitIndicators = bombInfo.GetOffIndicators().Count();
+                    int _litIndicators = bombInfo.GetOnIndicators().Count();
+
+                    if (_unlitIndicators > _litIndicators)
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is greater than {2}", moduleId, _unlitIndicators, _litIndicators);
+                        return true;
+                    }
+                    Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is not greater than {2}", moduleId, _unlitIndicators, _litIndicators);
+                    return false;
+                }
+
+            // At least one Parallel Port
+            case 3: {
+                    bool _hasParallelPort = bombInfo.GetPorts().ToArray<string>().Contains("Parallel");
+                    if (_hasParallelPort)
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port detected.", moduleId);
+                        return true;
+                    }
+                    Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port not detected.", moduleId);
+                    return false;
+                }
+
+            // A Toxic Plate module is present
+            case 4: {
+                    bool PlatePresent = bombInfo.GetSolvableModuleIDs().Contains("ToxicPlate");
+                    Debug.LogFormat("[Toxic Crystals #{0}] Module Toxic Plate {1}detected.", moduleId, PlatePresent? "": "not ");
+                    return PlatePresent; }
+
+            // 3 or more batteries
+            case 5: {
+                    int batteryCount = bombInfo.GetBatteryCount();
+                    if (batteryCount >= 3)
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] Found {1} batteries, which is 3 or more.", moduleId, batteryCount);
+                        return true;
+                    }
+                    Debug.LogFormat("[Toxic Crystals #{0}] Found {1} batteries, which is less than 3.", moduleId, batteryCount);
+                    return false; }
+
+            // 4 or more Ports
+            case 6: {
+                    int portCount = bombInfo.GetPortCount();
+                    if (portCount >= 4)
+                    {
+                        Debug.LogFormat("[Toxic Crystals #{0}] Found {1} ports, which is 4 or more.", moduleId, portCount);
+                        return true;
+                    }
+                    Debug.LogFormat("[Toxic Crystals #{0}] Found {1} ports, which is less than 4.", moduleId, portCount);
+                    return false; }
+
+            // Empty Port Plate present
+            case 7: {
+                    bool emptyPlate = bombInfo.GetPortPlates().Any(x => x.Length == 0);
+                    Debug.LogFormat("[Toxic Crystals #{0}] Empty Port Plate {1}found.", moduleId, emptyPlate ? "" : "not ");
+                    return emptyPlate;
+                }
+
+            // SN has a Vowel
+            case 8: {
+                    string Sn = bombInfo.GetSerialNumber();
+                    bool hasVowel = Regex.IsMatch(Sn, "[AEIOU]");
+                    Debug.LogFormat("[Toxic Crystals #{0}] Serial Number is {1}, which does {2}contain a vowel.", moduleId, Sn, hasVowel ? "" : "not ");
+                    return hasVowel;
+                }
+
+            // Bomb was started on Saturday or Sunday
+            case 9:
+                {
+                    // Credit of that line to Cheap Checkout (samfundev)
+                    string dayOfWeek = DateTime.Now.DayOfWeek.ToString();
+                    bool inWeekend = dayOfWeek == "Sunday" || dayOfWeek == "Saturday";
+                    Debug.LogFormat("[Toxic Crystals #{0}] Bomb was started on a {1}, which is {2}in Saturday/Sunday.", moduleId, dayOfWeek, inWeekend ? "" : "not ");
+                    return inWeekend;
+                }
+
+            default:
+                Debug.LogFormat("[Toxic Crystals #{0}] UNKNOWN RULE INDEX {1} GIVEN. PLEASE REPORT TO THUNDER725 WITH LOG!!", moduleId, keyRuleIndex);
+                SolveModule();
+                return true;
+        }
+    }
 
     IEnumerator CheckForNewlySolvedModules()
     {
@@ -477,12 +637,14 @@ public class ToxicCrystals : MonoBehaviour {
             GetReadableIntersectionNameFromCornerID(_intersectionsToKeep[2]));
 
 
-        // Offset the first gathered Intersection down by 2
-        crystalsToPress[0] = CrystalsKeysTable[((_intersectionIndices[_intersectionsToKeep[0]] + 14) % 70)] - 1;
-        // Do not offset the second Intersection
-        crystalsToPress[1] = CrystalsKeysTable[_intersectionIndices[_intersectionsToKeep[1]]] - 1;
-        // Offset the third gathered Intersection down by 5
-        crystalsToPress[2] = CrystalsKeysTable[((_intersectionIndices[_intersectionsToKeep[2]] + 35) % 70)] - 1;
+        // Offset the gathered Intersections down by a number specific to the ruleseed
+        for (int i = 0; i < 3; i ++)
+        {
+            // Get the offset amount in rows, and transform it into downwards cells
+            int offsetAmount = selectedDownwardShiftAmounts[i] * 7;
+
+            crystalsToPress[i] = CrystalsKeysTable[((_intersectionIndices[_intersectionsToKeep[i]] + offsetAmount) % 70)] - 1;
+        }
 
         // Make sure none of them are the same
         if (crystalsToPress[0] == crystalsToPress[1])

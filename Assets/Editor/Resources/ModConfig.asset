@@ -14,7 +14,7 @@ MonoBehaviour:
   id: ToxicCrystals
   title: Toxic Crystals
   author: thunder725
-  description: 'Toxic Crystals - 1.2
+  description: 'Toxic Crystals - 1.3
 
 
     Remove toxin-filled crystals in an ever-changing sludge of alchemy and poison.
@@ -43,7 +43,13 @@ MonoBehaviour:
 
     =-= 1.2
 
-    - Added Ruleseed Support'
-  version: 1.2
+    - Added Ruleseed Support
+
+
+    =-= 1.3
+
+    - Greatly expanded Ruleseed Support to affect Keys, Key Rules, Letter-To-Intersection
+    table, and Intersection Shift Amount'
+  version: 1.3
   outputFolder: build
   previewImage: {fileID: 2800000, guid: f335ca7a0c2f83b4b894a3d226f8f17b, type: 3}
