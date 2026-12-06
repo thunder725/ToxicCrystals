@@ -76,6 +76,7 @@ public class ToxicCrystals : MonoBehaviour {
         {"Y", new int[]{ 4, 0, 7} }, {"Z", new int[]{ 0, 8, 2} }, {"?", new int[]{ 5, 0, 2} },
 
     };
+    int[] _intersectionIndices;
     int[] generatedKeys;
     int currentNumberOfSolves, previousNumberOfSolves;
     Coroutine checkForSolvedCoroutine;
@@ -171,9 +172,11 @@ public class ToxicCrystals : MonoBehaviour {
     {
         UpdateBackgroundCasingAnimation();
 
-        WiggleCrystalsAround();
-
-        UpdateConcentratedCrystalsHue();
+        if (moduleSolved == false)
+        {
+            WiggleCrystalsAround();
+            UpdateConcentratedCrystalsHue();
+        }
     }
 
 
@@ -196,8 +199,9 @@ public class ToxicCrystals : MonoBehaviour {
         GenerateKeys();
         Debug.LogFormat("[Toxic Crystals #{0}] Generated keys are: {1}, {2} and {3}.", moduleId, generatedKeys[0], generatedKeys[1], generatedKeys[2]);
 
-        GenerateNewConcentratedCrystals();
-
+        // Crystals and Intersections do not change
+        GenerateConcentratedCrystals();
+        GenerateIntersections();
 
         crystalsToPress = new int[3];
         GenerateNewSolution();
@@ -310,7 +314,7 @@ public class ToxicCrystals : MonoBehaviour {
             if (i == 4)
             {
                 generatedKeys = selectedKeyValues[i];
-                Debug.LogFormat("[Toxic Crystals #{0}] All other rules have been false. Using Keys {1}.", moduleId, generatedKeys.Join(""));
+                Debug.LogFormat("[Toxic Crystals #{0}] - All other rules have been false. Using Keys {1}.", moduleId, generatedKeys.Join(""));
                 return;
             }
             // Check the associated rule
@@ -334,17 +338,17 @@ public class ToxicCrystals : MonoBehaviour {
             // All SN Digits are Prime
             case 0: {
                     string SnNumbers = bombInfo.GetSerialNumberNumbers().Join("");
-                    Debug.LogFormat("[Toxic Crystals #{0}] Serial Number Digits are {1}.", moduleId, SnNumbers);
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Serial Number Digits are {1}.", moduleId, SnNumbers);
 
                     bool allPrime = Regex.IsMatch(SnNumbers, "^[2357]+$");
                     if (allPrime)
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] All numbers are prime.", moduleId);
+                        Debug.LogFormat("[Toxic Crystals #{0}]   - All numbers are prime.", moduleId);
                         return true;
                     }
                     else
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] Not all numbers are prime.", moduleId);
+                        Debug.LogFormat("[Toxic Crystals #{0}]   - Not all numbers are prime.", moduleId);
                         return false;
                     } }
 
@@ -354,12 +358,12 @@ public class ToxicCrystals : MonoBehaviour {
                     switch (_serialNumberNumbers.Length)
                     {
                         case 0:
-                            Debug.LogFormat("[Toxic Crystals #{0}] No Serial Number digits found. Total is lesser than 38.", moduleId);
+                            Debug.LogFormat("[Toxic Crystals #{0}] - No Serial Number digits found. Total is lesser than 38.", moduleId);
                             return false;
 
                         // No way a single digit is above 38, just break
                         case 1:
-                            Debug.LogFormat("[Toxic Crystals #{0}] Only one Serial Number digit found. Total is lesser than 38", moduleId);
+                            Debug.LogFormat("[Toxic Crystals #{0}] - Only one Serial Number digit found. Total is lesser than 38", moduleId);
                             return false;
 
                         default:
@@ -371,10 +375,10 @@ public class ToxicCrystals : MonoBehaviour {
 
                             if (_result > 38)
                             {
-                                Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is more than 38.", moduleId, _result);
+                                Debug.LogFormat("[Toxic Crystals #{0}] - Product of all digits is {1}, which is more than 38.", moduleId, _result);
                                 return true;
                             }
-                            Debug.LogFormat("[Toxic Crystals #{0}] Product of all digits is {1}, which is lesser or equal than 38.", moduleId, _result);
+                            Debug.LogFormat("[Toxic Crystals #{0}] - Product of all digits is {1}, which is lesser or equal than 38.", moduleId, _result);
                             return false;
                     } }
 
@@ -385,10 +389,10 @@ public class ToxicCrystals : MonoBehaviour {
 
                     if (_unlitIndicators > _litIndicators)
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is greater than {2}", moduleId, _unlitIndicators, _litIndicators);
+                        Debug.LogFormat("[Toxic Crystals #{0}] - There are {1} Unlit Indicators and {2} Lit Indicators. {1} is greater than {2}", moduleId, _unlitIndicators, _litIndicators);
                         return true;
                     }
-                    Debug.LogFormat("[Toxic Crystals #{0}] There are {1} Unlit Indicators and {2} Lit Indicators. {1} is not greater than {2}", moduleId, _unlitIndicators, _litIndicators);
+                    Debug.LogFormat("[Toxic Crystals #{0}] - There are {1} Unlit Indicators and {2} Lit Indicators. {1} is not greater than {2}", moduleId, _unlitIndicators, _litIndicators);
                     return false;
                 }
 
@@ -397,17 +401,17 @@ public class ToxicCrystals : MonoBehaviour {
                     bool _hasParallelPort = bombInfo.GetPorts().ToArray<string>().Contains("Parallel");
                     if (_hasParallelPort)
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port detected.", moduleId);
+                        Debug.LogFormat("[Toxic Crystals #{0}] - Parallel Port detected.", moduleId);
                         return true;
                     }
-                    Debug.LogFormat("[Toxic Crystals #{0}] Parallel Port not detected.", moduleId);
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Parallel Port not detected.", moduleId);
                     return false;
                 }
 
             // A Toxic Plate module is present
             case 4: {
                     bool PlatePresent = bombInfo.GetSolvableModuleIDs().Contains("ToxicPlate");
-                    Debug.LogFormat("[Toxic Crystals #{0}] Module Toxic Plate {1}detected.", moduleId, PlatePresent? "": "not ");
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Module Toxic Plate {1}detected.", moduleId, PlatePresent? "": "not ");
                     return PlatePresent; }
 
             // 3 or more batteries
@@ -415,10 +419,10 @@ public class ToxicCrystals : MonoBehaviour {
                     int batteryCount = bombInfo.GetBatteryCount();
                     if (batteryCount >= 3)
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] Found {1} batteries, which is 3 or more.", moduleId, batteryCount);
+                        Debug.LogFormat("[Toxic Crystals #{0}] - Found {1} batteries, which is 3 or more.", moduleId, batteryCount);
                         return true;
                     }
-                    Debug.LogFormat("[Toxic Crystals #{0}] Found {1} batteries, which is less than 3.", moduleId, batteryCount);
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Found {1} batteries, which is less than 3.", moduleId, batteryCount);
                     return false; }
 
             // 4 or more Ports
@@ -426,16 +430,16 @@ public class ToxicCrystals : MonoBehaviour {
                     int portCount = bombInfo.GetPortCount();
                     if (portCount >= 4)
                     {
-                        Debug.LogFormat("[Toxic Crystals #{0}] Found {1} ports, which is 4 or more.", moduleId, portCount);
+                        Debug.LogFormat("[Toxic Crystals #{0}] - Found {1} ports, which is 4 or more.", moduleId, portCount);
                         return true;
                     }
-                    Debug.LogFormat("[Toxic Crystals #{0}] Found {1} ports, which is less than 4.", moduleId, portCount);
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Found {1} ports, which is less than 4.", moduleId, portCount);
                     return false; }
 
             // Empty Port Plate present
             case 7: {
                     bool emptyPlate = bombInfo.GetPortPlates().Any(x => x.Length == 0);
-                    Debug.LogFormat("[Toxic Crystals #{0}] Empty Port Plate {1}found.", moduleId, emptyPlate ? "" : "not ");
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Empty Port Plate {1}found.", moduleId, emptyPlate ? "" : "not ");
                     return emptyPlate;
                 }
 
@@ -443,7 +447,7 @@ public class ToxicCrystals : MonoBehaviour {
             case 8: {
                     string Sn = bombInfo.GetSerialNumber();
                     bool hasVowel = Regex.IsMatch(Sn, "[AEIOU]");
-                    Debug.LogFormat("[Toxic Crystals #{0}] Serial Number is {1}, which does {2}contain a vowel.", moduleId, Sn, hasVowel ? "" : "not ");
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Serial Number is {1}, which does {2}contain a vowel.", moduleId, Sn, hasVowel ? "" : "not ");
                     return hasVowel;
                 }
 
@@ -453,12 +457,12 @@ public class ToxicCrystals : MonoBehaviour {
                     // Credit of that line to Cheap Checkout (samfundev)
                     string dayOfWeek = DateTime.Now.DayOfWeek.ToString();
                     bool inWeekend = dayOfWeek == "Sunday" || dayOfWeek == "Saturday";
-                    Debug.LogFormat("[Toxic Crystals #{0}] Bomb was started on a {1}, which is {2}in Saturday/Sunday.", moduleId, dayOfWeek, inWeekend ? "" : "not ");
+                    Debug.LogFormat("[Toxic Crystals #{0}] - Bomb was started on a {1}, which is {2}in Saturday/Sunday.", moduleId, dayOfWeek, inWeekend ? "" : "not ");
                     return inWeekend;
                 }
 
             default:
-                Debug.LogFormat("[Toxic Crystals #{0}] UNKNOWN RULE INDEX {1} GIVEN. PLEASE REPORT TO THUNDER725 WITH LOG!!", moduleId, keyRuleIndex);
+                Debug.LogFormat("[Toxic Crystals #{0}] - UNKNOWN RULE INDEX {1} GIVEN. PLEASE REPORT TO THUNDER725 WITH LOG!!", moduleId, keyRuleIndex);
                 SolveModule();
                 return true;
         }
@@ -515,10 +519,8 @@ public class ToxicCrystals : MonoBehaviour {
 
         // Register the solved module!
         allRegisteredSolvedModules.Add(_allSolvedModules[0]);
-        Debug.LogFormat("[Toxic Crystals #{0}] =-=-= New module got solved: {1} =-=-=", moduleId, _allSolvedModules[0]);
+        Debug.LogFormat("[Toxic Crystals #{0}] =-=-= New module got solved: “{1}” =-=-=", moduleId, _allSolvedModules[0]);
         RegisterNewCasingLetterFromSolvedModule(_allSolvedModules[0]);
-
-        GenerateNewConcentratedCrystals();
 
         GenerateNewSolution();
     }
@@ -575,12 +577,12 @@ public class ToxicCrystals : MonoBehaviour {
     }
 
 
-    void GenerateNewConcentratedCrystals()
+    void GenerateConcentratedCrystals()
     {
         // Get three distinct values in the range 1-7.
         concentratedCrystalsPositions = (new int[] { 1, 2, 3, 4, 5, 6, 7 }).Shuffle().Take(3).ToArray();
 
-        Debug.LogFormat("[Toxic Crystals #{0}] Newly generated Concentrated Crystals' positions: {1}, {2}, {3}.", moduleId, concentratedCrystalsPositions[0], concentratedCrystalsPositions[1], concentratedCrystalsPositions[2]);
+        Debug.LogFormat("[Toxic Crystals #{0}] Concentrated Crystals' positions: {1}, {2}, {3}.", moduleId, concentratedCrystalsPositions[0], concentratedCrystalsPositions[1], concentratedCrystalsPositions[2]);
 
         // Set the correct Material
         for (int i = 0; i < 7; i ++)
@@ -589,11 +591,10 @@ public class ToxicCrystals : MonoBehaviour {
         }
     }
 
-
-    void GenerateNewSolution()
+    void GenerateIntersections()
     {
         // All intersections's Indices in reading order, from TopLeft to BottomRight
-        int[] _intersectionIndices = new int[9];
+        _intersectionIndices = new int[9];
 
 
         // It's gonna be way easier if Keys and Crystals are ordered.
@@ -615,13 +616,14 @@ public class ToxicCrystals : MonoBehaviour {
         _intersectionIndices[8] = _sortedKeys[2] * 7 + _sortedCrystals[2] - 1;
 
 
-        Debug.LogFormat("[Toxic Crystals #{0}] New Intersection values in reading order are: {1} {2} {3}  /  {4} {5} {6}  /  {7} {8} {9}", moduleId,
+        Debug.LogFormat("[Toxic Crystals #{0}] Intersection values in reading order are: {1} {2} {3}  /  {4} {5} {6}  /  {7} {8} {9}", moduleId,
             CrystalsKeysTable[_intersectionIndices[0]], CrystalsKeysTable[_intersectionIndices[1]], CrystalsKeysTable[_intersectionIndices[2]],
             CrystalsKeysTable[_intersectionIndices[3]], CrystalsKeysTable[_intersectionIndices[4]], CrystalsKeysTable[_intersectionIndices[5]],
             CrystalsKeysTable[_intersectionIndices[6]], CrystalsKeysTable[_intersectionIndices[7]], CrystalsKeysTable[_intersectionIndices[8]]);
+    }
 
-
-
+    void GenerateNewSolution()
+    {
         // Get the intersections to keep from the Casing Letter Table
         int[] _intersectionsToKeep;
         if (!CasingLetterTable.TryGetValue(currentCasingLetter, out _intersectionsToKeep))
@@ -875,6 +877,16 @@ public class ToxicCrystals : MonoBehaviour {
 
         // Hide letter for Souvenir Support
         casingLetterTextMesh.text = "!";
+
+        // Hide all other Crystals, for potential Souvenir Support too
+        for (int i = 0; i < 7; i ++)
+        {
+            if (crystalsToPress.Contains(i) == false)
+            {
+                StartCoroutine(BuryPressedCrystal(pressableCrystals[i]));
+            }
+        }
+        
 
         thisModule.HandlePass();
     }
